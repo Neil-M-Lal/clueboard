@@ -1,0 +1,50 @@
+{% extends "index.html" %}
+{% block title %}Add Case{% endblock %}
+{% block content %}
+{% macro input(name, label, required=false, limit=100) %}
+<label class="block">{{ label }}<input class="field mt-1" name="{{ name }}" value="{{ form.get(name, '') }}" maxlength="{{ limit }}" {{ 'required' if required }}></label>
+{% endmacro %}
+{% macro area(name, label, required=false) %}
+<label class="block sm:col-span-2">{{ label }}<textarea class="field mt-1" name="{{ name }}" rows="2" maxlength="1000" {{ 'required' if required }}>{{ form.get(name, '') }}</textarea></label>
+{% endmacro %}
+<div class="max-w-3xl mx-auto">
+  <h1 class="text-4xl font-bold mb-2">Case intake</h1>
+  <p class="mb-6">Add 2 or 3 suspects and 1 to 3 clues. Leave unused rows blank.</p>
+  {% if errors %}
+  <ul role="alert" class="bg-[#8a2b22] p-4 mb-6 list-disc pl-8">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" class="paper p-6 space-y-6">
+    <fieldset class="grid sm:grid-cols-2 gap-4">
+      <legend class="text-xl font-bold mb-3">Case details</legend>
+      {{ input('title', 'Title', true) }}
+      {{ input('code', 'Case code', true, 20) }}
+      <label class="block">Difficulty
+        <select class="field mt-1" name="difficulty">
+          {% for d in ['Easy','Medium','Hard'] %}<option {{ 'selected' if form.get('difficulty') == d }}>{{ d }}</option>{% endfor %}
+        </select>
+      </label>
+      {{ input('culprit_name', 'Culprit (a suspect name)', true, 60) }}
+      {{ area('summary', 'Summary', true) }}
+    </fieldset>
+    {% for i in range(1, 4) %}
+    <fieldset class="grid sm:grid-cols-2 gap-4 border-t border-[#8a623d] pt-4">
+      <legend class="font-bold pr-2">Suspect {{ i }}</legend>
+      {{ input('s%d_name' % i, 'Name', false, 60) }}
+      {{ input('s%d_role' % i, 'Role') }}
+      {{ area('s%d_alibi' % i, 'Alibi') }}
+      {{ input('s%d_avatar' % i, 'Avatar emoji (optional)', false, 8) }}
+    </fieldset>
+    {% endfor %}
+    {% for i in range(1, 4) %}
+    <fieldset class="grid sm:grid-cols-2 gap-4 border-t border-[#8a623d] pt-4">
+      <legend class="font-bold pr-2">Clue {{ i }}</legend>
+      {{ input('c%d_title' % i, 'Title') }}
+      {{ input('c%d_category' % i, 'Category', false, 40) }}
+      {{ area('c%d_description' % i, 'Forensic description') }}
+      {{ input('c%d_icon' % i, 'Icon emoji (optional)', false, 8) }}
+    </fieldset>
+    {% endfor %}
+    <button class="action">Create case</button>
+  </form>
+</div>
+{% endblock %}
