@@ -1,0 +1,32 @@
+{% extends "index.html" %}
+{% block title %}Case Archive{% endblock %}
+{% block content %}
+<h1 class="text-4xl font-bold mb-6">Case verdict archive</h1>
+{% if verdicts %}
+<div class="paper overflow-x-auto">
+  <table class="w-full min-w-[40rem] text-left">
+    <thead class="bg-[#e8c55a]">
+      <tr>{% for h in ['Case','Detective','Accused','Motive theory','Status','Actions'] %}<th class="p-3">{{ h }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for v in verdicts %}
+      <tr class="border-t border-[#8a623d66] align-top">
+        <td class="p-3 font-bold">{{ v.title }}</td>
+        <td class="p-3">{{ v.detective_name }}</td>
+        <td class="p-3">{{ v.suspect_choice }}</td>
+        <td class="p-3 max-w-xs break-words" title="{{ v.motive }}">{{ v.motive | truncate(70) }}</td>
+        <td class="p-3"><span class="inline-block whitespace-nowrap px-2 py-1 text-sm text-white {{ 'bg-[#2f6b3a]' if v.is_correct else 'bg-[#8a2b22]' }}">{{ 'Solved' if v.is_correct else 'Incorrect' }}</span></td>
+        <td class="p-3">
+          <form method="post" action="{{ url_for('delete_verdict', verdict_id=v.id, case_id=nav_id) }}" onsubmit="return confirm('Delete this verdict? This cannot be undone.')">
+            <button class="border border-[#8a2b22] text-[#8a2b22] px-3 py-1 text-sm font-bold hover:bg-[#8a2b22] hover:text-white">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No verdicts yet. <a class="underline text-[#e8c55a]" href="{{ url_for('index', case_id=nav_id) }}">Open the evidence board</a> and submit your first theory.</p>
+{% endif %}
+{% endblock %}

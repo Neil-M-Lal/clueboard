@@ -1,0 +1,18 @@
+{% extends "index.html" %}
+{% block title %}Suspect Dossiers{% endblock %}
+{% block content %}
+{{ case_header('suspects') }}
+<section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-7">
+  {% for s in suspects %}
+  <article class="paper pin p-6 text-center">
+    <div class="text-6xl">{{ s.avatar }}</div>
+    <p class="inline-block mt-4 border-2 border-[#8a2b22] text-[#8a2b22] text-sm px-2">{{ s.status }}</p>
+    <h2 class="mt-3 text-xl font-bold">{{ s.name }}</h2>
+    <p class="text-[#6b4a2f]">{{ s.role }}</p>
+    <button type="button" class="action mt-5" data-title="{{ s.name }}" data-meta="Official alibi statement" data-body="{{ s.alibi }}">Read alibi</button>
+  </article>
+  {% else %}
+  <p>No suspects are on file for this case.</p>
+  {% endfor %}
+</section>
+{% endblock %}
