@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Evidence Board{% endblock %} | ClueBoard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Space Grotesk', sans-serif; color: #f3ead8; background-color: #2b1c12;
+      background-image: radial-gradient(#8a623d55 1px, transparent 2px), radial-gradient(#00000066 1px, transparent 2px);
+      background-size: 13px 13px, 19px 19px; }
+    .paper { background: #f3ead8; color: #1c130d; box-shadow: 3px 7px 14px #0009; }
+    .pin { position: relative; }
+    .pin::before { content: ""; position: absolute; top: -7px; left: calc(50% - 7px); width: 14px; height: 14px;
+      border-radius: 50%; background: #c8372d; box-shadow: 1px 4px 4px #0008; }
+    .field { width: 100%; padding: .55rem .7rem; background: #fffaf0; color: #1c130d; border: 1px solid #8a623d; }
+    .action { background: #c8372d; color: #fff; font-weight: 700; padding: .7rem 1.2rem; }
+    :focus-visible { outline: 3px solid #e8c55a; outline-offset: 2px; }
+    dialog::backdrop { background: #000b; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <nav class="border-b-2 border-[#c8372d] bg-[#1c130d]">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <span class="text-2xl font-bold mr-auto">🧶 ClueBoard</span>
+      {% if session.user %}
+      {% for endpoint, label in [('index','Evidence Board'), ('suspects','Suspect Dossiers'), ('solved_cases','Case Archive'), ('add_case','+ Add Case')] %}
+      <a href="{{ url_for(endpoint, case_id=nav_id) }}" class="py-1 border-b-2 {{ 'border-[#e8c55a] text-[#e8c55a]' if request.endpoint == endpoint else 'border-transparent' }}">{{ label }}</a>
+      {% endfor %}
+      <form method="post" action="{{ url_for('logout') }}"><button class="underline">Log out ({{ session.user }})</button></form>
+      {% endif %}
+    </div>
+  </nav>
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    {% macro case_header(endpoint) %}
+    <div class="flex gap-2 overflow-x-auto pb-3 mb-6" aria-label="Choose a case">
+      {% for c in cases %}
+      <a href="{{ url_for(endpoint, case_id=c.id) }}" class="shrink-0 px-3 py-2 text-sm {{ 'bg-[#e8c55a] text-[#1c130d] font-bold' if c.id == case.id else 'bg-[#1c130d]' }}">{{ c.title }}</a>
+      {% endfor %}
+    </div>
+    <header class="mb-8 max-w-2xl">
+      <h1 class="text-4xl font-bold">{{ case.title }}</h1>
+      <p class="mt-1 text-[#e8c55a]">Case {{ case.code }}, {{ case.difficulty }} difficulty</p>
+      <p class="mt-3 leading-relaxed">{{ case.summary }}</p>
+    </header>
+    {% endmacro %}
+
+    {% block content %}
+    {{ case_header('index') }}
+    <div class="grid lg:grid-cols-[1fr_20rem] gap-8 items-start">
+      <section class="grid grid-cols-2 md:grid-cols-3 gap-5">
+        {% for c in clues %}
+        <button type="button" class="paper pin p-3 pb-5 text-left {{ loop.cycle('-rotate-2', 'rotate-1', '-rotate-1') }}"
+          data-title="{{ c.title }}" data-meta="SEC-{{ case.code }}-{{ '%03d' % c.id }}, {{ c.category }}" data-body="{{ c.description }}">
+          <span class="block bg-[#3b2a1d] text-4xl text-center py-6">{{ c.icon }}</span>
+          <span class="block mt-3 font-bold">{{ c.title }}</span>
+          <span class="block text-sm text-[#6b4a2f]">{{ c.category }}</span>
+        </button>
+        {% endfor %}
+      </section>
+
+      <aside class="bg-[#1c130d] border border-[#8a623d] p-5">
+        <h2 class="text-xl font-bold mb-4">Deduction terminal</h2>
+        <form id="deduce" class="space-y-4" data-case="{{ case.id }}">
+          <label class="block">Detective name<input name="detective_name" class="field mt-1" maxlength="60" required></label>
+          <label class="block">Suspect
+            <select name="suspect_choice" class="field mt-1" required>
+              <option value="">Choose a suspect</option>
+              {% for s in suspects %}<option value="{{ s.name }}">{{ s.name }} ({{ s.role }})</option>{% endfor %}
+            </select>
+          </label>
+          <label class="block">Motive theory<textarea name="motive" rows="4" class="field mt-1" maxlength="1000" required></textarea></label>
+          <button class="action w-full">Submit verdict</button>
+        </form>
+        <p id="result" role="status" class="hidden mt-4 p-3 text-center font-bold"></p>
+      </aside>
+    </div>
+    {% endblock %}
+  </main>
+
+  <dialog id="modal" class="paper w-[min(92vw,30rem)] p-6">
+    <h2 id="m-title" class="text-2xl font-bold"></h2>
+    <p id="m-meta" class="text-sm text-[#8a2b22] mt-1"></p>
+    <p id="m-body" class="mt-4 leading-relaxed whitespace-pre-line break-words"></p>
+    <form method="dialog" class="mt-6 text-right"><button class="action">Close</button></form>
+  </dialog>
+  <script>
+    const modal = document.getElementById('modal');
+    document.querySelectorAll('[data-title]').forEach(card => card.addEventListener('click', () => {
+      for (const key of ['title', 'meta', 'body']) document.getElementById('m-' + key).textContent = card.dataset[key];
+      modal.showModal();
+    }));
+
+    document.getElementById('deduce')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.target, button = form.querySelector('button'), banner = document.getElementById('result');
+      const payload = { ...Object.fromEntries(new FormData(form)), case_id: Number(form.dataset.case) };
+      let text, color = '#8a2b22';
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/deduce', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await response.json();
+        text = response.ok ? data.result : data.error;
+        if (data.correct) color = '#2f6b3a';
+      } catch {
+        text = 'The verdict could not be sent. Check that the server is running and try again.';
+      }
+      banner.textContent = text;
+      banner.style.background = color;
+      banner.classList.remove('hidden');
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>
