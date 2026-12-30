@@ -1,0 +1,12 @@
+{% extends "index.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<form method="post" class="paper max-w-sm mx-auto p-6 space-y-4">
+  <h1 class="text-3xl font-bold">Detective login</h1>
+  {% if error %}<p role="alert" class="bg-[#8a2b22] text-white p-3">{{ error }}</p>{% endif %}
+  <label class="block">Username<input name="username" class="field mt-1" maxlength="40" required></label>
+  <label class="block">Password<input type="password" name="password" class="field mt-1" required></label>
+  <button name="action" value="login" class="action w-full">Log in</button>
+  <button name="action" value="register" class="w-full border border-[#8a2b22] text-[#8a2b22] font-bold py-2">Register as new user</button>
+</form>
+{% endblock %}
